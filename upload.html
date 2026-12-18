@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+
+{% block title %}Upload Video | VideoHub{% endblock %}
+
+{% block content %}
+    <div class="form-card">
+        <h2>Upload Video</h2>
+        <form method="POST" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="form-group">
+                <label>Video Title</label>
+                <input type="text" name="video_name" class="form-control" placeholder="Enter video title" required>
+            </div>
+
+            <div class="form-group">
+                <label>Category</label>
+                <select name="category" class="form-control">
+                    <option value="Education">Education</option>
+                    <option value="Technology">Technology</option>
+                    <option value="Entertainment">Entertainment</option>
+                    <option value="Music">Music</option>
+                    <option value="Gaming">Gaming</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Description</label>
+                <textarea name="description" rows="4" class="form-control" placeholder="Describe your video..."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>Select Video File</label>
+                <input type="file" name="video_file" accept="video/*" class="form-control" required>
+            </div>
+
+            <button type="submit" class="btn" style="width: 100%;">Upload Now</button>
+        </form>
+    </div>
+{% endblock %}

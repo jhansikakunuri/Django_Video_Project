@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+
+{% block title %}My Videos | VideoHub{% endblock %}
+
+{% block content %}
+    <div class="toolbar-header">
+        <div>
+            <h2>My Video Gallery</h2>
+            <p style="color: var(--text-secondary); font-size: 0.9rem;">Manage, edit, or select multiple videos to delete</p>
+        </div>
+
+        <div style="display: flex; gap: 0.7rem; flex-wrap: wrap; align-items: center;">
+            {% if videos %}
+                <button type="button" id="toggleSelectBtn" class="btn btn-outline">Select Multiple</button>
+                <button type="button" id="deleteSelectedBtn" class="btn btn-danger" style="display: none;">
+                    Delete Selected (<span id="selectedCount">0</span>)
+                </button>
+            {% endif %}
+            <a href="{% url 'upload' %}" class="btn">+ Upload Video</a>
+        </div>
+    </div>
+
+    {% if videos %}
+        <!-- Hidden form submitted when deleting multiple selected cards -->
+        <form id="bulkDeleteForm" action="{% url 'delete_multiple_videos' %}" method="POST">
+            {% csrf_token %}
+            <div id="hiddenInputsContainer"></div>
+        </form>
+
+        <div class="video-grid" id="galleryGrid">
+            {% for video in videos %}
+                <div class="video-card color-variant-{{ forloop.counter0|divisibleby:4|yesno:'1,0' }} style-card-{{ forloop.counter }}" data-video-id="{{ video.pk }}">
+                    <div class="select-indicator">&#10003; Selected</div>
+
+                    <a href="{% url 'videos_detail' video.pk %}" class="thumb-box card-link">
+                        <span class="play-badge">&#9654; Play</span>
+                    </a>
+
+                    <div class="card-content">
+                        <span class="badge">{{ video.category|default:"General" }}</span>
+                        <a href="{% url 'videos_detail' video.pk %}" class="card-title card-link">{{ video.video_name }}</a>
+                        <p class="card-desc">{{ video.description|truncatewords:15 }}</p>
+
+                        <div class="card-meta">
+                            <span>{{ video.uploaded_at|date:"M d, Y" }}</span>
+                            <div class="card-actions">
+                                <a href="{% url 'edit_video' video.pk %}" class="btn btn-edit">Edit</a>
+                                <form action="{% url 'delete_video' video.pk %}" method="POST" style="display: inline;" onsubmit="return confirm('Delete this video?');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-danger">Delete</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div style="text-align: center; padding: 4rem 1rem; color: var(--text-secondary);">
+            <h3>No videos uploaded yet</h3>
+            <p style="margin: 0.75rem 0 1.5rem;">Upload your first video to start your gallery.</p>
+            <a href="{% url 'upload' %}" class="btn">+ Upload Video</a>
+        </div>
+    {% endif %}
+{% endblock %}

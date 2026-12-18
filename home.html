@@ -1,0 +1,146 @@
+{% extends 'base.html' %}
+
+{% block title %}Home | VideoHub{% endblock %}
+
+{% block content %}
+    <section class="hero-banner">
+        <div class="hero-left">
+            <span class="hero-tag">Video Gallery Studio</span>
+            <h1>Explore &amp; Manage Your Videos</h1>
+            <p>Browse colorful video cards, filter by category, preview instantly, or select multiple videos to delete.</p>
+        </div>
+        <div class="hero-stats">
+            <div class="stat-box">
+                <span class="stat-num">{{ total_count }}</span>
+                <span class="stat-label">Videos</span>
+            </div>
+            <a href="{% url 'upload' %}" class="btn btn-glow">+ Upload Video</a>
+        </div>
+    </section>
+
+    <div class="filter-bar">
+        <form method="GET" class="search-form">
+            {% if selected_category %}
+                <input type="hidden" name="category" value="{{ selected_category }}">
+            {% endif %}
+            {% if sort_by %}
+                <input type="hidden" name="sort" value="{{ sort_by }}">
+            {% endif %}
+            <input type="text" name="q" value="{{ query }}" placeholder="Search title or description..." class="form-control">
+            <button type="submit" class="btn">Search</button>
+        </form>
+
+        <div class="category-pills">
+            <a href="{% url 'home' %}" class="pill {% if not selected_category %}active{% endif %}">All</a>
+            {% for cat in categories %}
+                <a href="?category={{ cat }}{% if sort_by %}&sort={{ sort_by }}{% endif %}{% if query %}&q={{ query }}{% endif %}"
+                   class="pill {% if selected_category == cat %}active{% endif %}">{{ cat }}</a>
+            {% endfor %}
+        </div>
+
+        <div class="right-controls">
+            <form method="GET" class="sort-form">
+                {% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
+                {% if selected_category %}<input type="hidden" name="category" value="{{ selected_category }}">{% endif %}
+                <select name="sort" class="form-control sort-select" onchange="this.form.submit()">
+                    <option value="newest" {% if sort_by == 'newest' or not sort_by %}selected{% endif %}>Newest First</option>
+                    <option value="oldest" {% if sort_by == 'oldest' %}selected{% endif %}>Oldest First</option>
+                    <option value="title" {% if sort_by == 'title' %}selected{% endif %}>Title (A–Z)</option>
+                </select>
+            </form>
+
+            {% if user.is_authenticated and videos %}
+                <button type="button" id="toggleSelectBtn" class="btn btn-outline">Select Multiple</button>
+                <button type="button" id="deleteSelectedBtn" class="btn btn-danger-solid" style="display: none;">
+                    Delete Selected (<span id="selectedCount">0</span>)
+                </button>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if videos %}
+        {% if user.is_authenticated %}
+            <form id="bulkDeleteForm" action="{% url 'delete_multiple_videos' %}" method="POST">
+                {% csrf_token %}
+                <div id="hiddenInputsContainer"></div>
+            </form>
+        {% endif %}
+
+        <div class="video-grid" id="galleryGrid">
+            {% for video in videos %}
+                <div class="video-card theme-{{ forloop.counter0|divisibleby:5|yesno:'a,b' }} card-palette-{{ forloop.counter0 }} {% if user.is_authenticated and not video.user or video.user == user %}own-video{% endif %}" data-video-id="{{ video.pk }}">
+                    <div class="select-indicator">&#10003; Selected</div>
+
+                    <div class="thumb-banner">
+                        <span class="thumb-category-pill">{{ video.category|default:"General" }}</span>
+                        <a href="{% url 'videos_detail' video.pk %}" class="play-circle" title="Watch Video">&#9654;</a>
+                        <button type="button"
+                                class="quick-preview-btn"
+                                data-title="{{ video.video_name|escapejs }}"
+                                data-url="{{ video.video_file.url }}"
+                                data-desc="{{ video.description|default:'No description provided.'|escapejs }}"
+                                data-detail-url="{% url 'videos_detail' video.pk %}">
+                            Quick Preview
+                        </button>
+                    </div>
+
+                    <div class="card-content">
+                        <div class="card-top-row">
+                            <span class="owner-tag">@{{ video.user.username|default:"shared" }}</span>
+                            <span class="card-date">{{ video.uploaded_at|date:"M d, Y" }}</span>
+                        </div>
+
+                        <a href="{% url 'videos_detail' video.pk %}" class="card-title">{{ video.video_name }}</a>
+                        <p class="card-desc">
+                            {% if video.description %}
+                                {{ video.description|truncatewords:16 }}
+                            {% else %}
+                                Click to watch and explore this video.
+                            {% endif %}
+                        </p>
+
+                        <div class="card-meta">
+                            <button type="button" class="like-btn" data-like-id="{{ video.pk }}">
+                                &#9825; <span class="like-label">Like</span>
+                            </button>
+
+                            {% if user.is_authenticated and not video.user or video.user == user %}
+                                <div class="card-actions">
+                                    <a href="{% url 'edit_video' video.pk %}" class="btn btn-edit">Edit</a>
+                                    <form action="{% url 'delete_video' video.pk %}" method="POST" style="display: inline;" onsubmit="return confirm('Delete this video?');">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-danger">Delete</button>
+                                    </form>
+                                </div>
+                            {% else %}
+                                <a href="{% url 'videos_detail' video.pk %}" class="watch-link">Open Player &rarr;</a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="empty-box">
+            <h2>No videos found</h2>
+            <p>No videos match your current filter. Upload a video to fill the gallery!</p>
+            <a href="{% url 'upload' %}" class="btn">+ Upload Video</a>
+        </div>
+    {% endif %}
+
+    <!-- Quick Preview Modal -->
+    <div id="previewModal" class="modal-backdrop" style="display: none;">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="modalVideoTitle">Video Preview</h3>
+                <button type="button" id="closeModalBtn" class="modal-close">&times;</button>
+            </div>
+            <video id="modalVideoPlayer" controls preload="metadata" class="modal-video"></video>
+            <p id="modalVideoDesc" class="modal-desc"></p>
+            <div class="modal-footer">
+                <a id="modalDetailLink" href="#" class="btn">Open Full Page</a>
+                <button type="button" id="closeModalBtnSecondary" class="btn btn-outline">Close</button>
+            </div>
+        </div>
+    </div>
+{% endblock %}

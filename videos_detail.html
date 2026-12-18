@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ video.video_name }} | VideoHub{% endblock %}
+
+{% block content %}
+    <div class="detail-layout">
+        <div class="player-wrapper">
+            <video controls preload="metadata">
+                <source src="{{ video.video_file.url }}" type="video/mp4">
+                Your browser does not support HTML video.
+            </video>
+
+            <div class="detail-info">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem;">
+                    {% if video.category %}
+                        <span class="badge">{{ video.category }}</span>
+                    {% endif %}
+                    {% if user.is_authenticated and video.user == user %}
+                        <form action="{% url 'delete_video' video.pk %}" method="POST" onsubmit="return confirm('Delete this video?');">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-danger">Delete Video</button>
+                        </form>
+                    {% endif %}
+                </div>
+                <h1 style="font-size: 1.45rem; margin-bottom: 0.4rem;">{{ video.video_name }}</h1>
+                <p style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 1rem;">
+                    Uploaded on {{ video.uploaded_at|date:"F d, Y" }}
+                </p>
+                <p style="line-height: 1.6; color: var(--text-primary);">{{ video.description }}</p>
+            </div>
+        </div>
+
+        <div>
+            <h3 style="margin-bottom: 1rem;">More Videos</h3>
+            <div style="display: flex; flex-direction: column; gap: 0.85rem;">
+                {% for item in related_videos %}
+                    <a href="{% url 'videos_detail' item.pk %}" class="related-card">
+                        <h4 style="font-size: 0.98rem; margin-bottom: 0.25rem;">{{ item.video_name }}</h4>
+                        <span style="font-size: 0.8rem; color: var(--text-secondary);">{{ item.category|default:"General" }}</span>
+                    </a>
+                {% empty %}
+                    <p style="color: var(--text-secondary); font-size: 0.9rem;">No other videos available.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+{% endblock %}
